@@ -1,0 +1,40 @@
+#cloud-config
+timezone: ${timezone}
+
+users:
+  - name: ${username}
+    sudo: ${sudo_rule}
+    shell: /bin/bash
+    lock_passwd: ${lock_passwd}
+%{ if length(ssh_public_keys) > 0 ~}
+    ssh_authorized_keys:
+%{ for key in ssh_public_keys ~}
+      - ${key}
+%{ endfor ~}
+%{ endif ~}
+
+%{ if password != null && password != "" ~}
+chpasswd:
+  list: |
+    ${username}:${password}
+  expire: false
+
+ssh_pwauth: ${ssh_pwauth}
+%{ endif ~}
+
+package_update: true
+%{ if length(packages) > 0 ~}
+packages:
+%{ for pkg in packages ~}
+  - ${pkg}
+%{ endfor ~}
+%{ endif ~}
+
+growpart:
+  mode: auto
+  devices: ['/']
+  ignore_growroot_disabled: false
+
+${custom_user_data}
+
+final_message: "The system is up and cloud-init has finished after $UPTIME seconds"
